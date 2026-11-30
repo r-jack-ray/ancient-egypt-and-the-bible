@@ -21,16 +21,16 @@ Timestamp links on Q&A pages open the matching YouTube video at the question sta
 
 ## Current Archive Snapshot
 
-Inventory counts observed on 2026-11-22:
+Inventory counts observed on 2026-11-29:
 
 | Surface | Coverage |
 |---|---:|
-| Registered streams | 301: 287 numbered and 14 special or side-series streams |
-| Canonical TXT transcripts | 299: 285 numbered and all 14 non-numbered streams |
-| Curated Q&A pages | 299: 285 numbered and all 14 non-numbered streams |
+| Registered streams | 302: 288 numbered and 14 special or side-series streams |
+| Canonical TXT transcripts | 300: 286 numbered and all 14 non-numbered streams |
+| Curated Q&A pages | 300: 286 numbered and all 14 non-numbered streams |
 | Known-unavailable transcripts | 2 numbered streams |
 
-Latest numbered Q&A page: [Livestream 287: Thou Shall Not Steal!](./docs/questions/287-thou-shall-not-steal-questions.md).
+Latest numbered Q&A page: [Livestream 288: Celebrating 19,000 Subs!](./docs/questions/288-celebrating-19-000-subs-questions.md).
 
 The two canonical `known-unavailable` records are:
 

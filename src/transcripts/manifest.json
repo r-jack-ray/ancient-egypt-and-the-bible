@@ -8,6 +8,23 @@
   },
   "transcripts": [
     {
+      "videoId": "zmdnQ9p3OSg",
+      "fileStem": "288-celebrating-19-000-subs",
+      "path": "txt/288-celebrating-19-000-subs.txt",
+      "source": "youtube-transcript-plus",
+      "contentSha256": "021f704338491f378eae0d4881f03ce326f4a998521f27ce53cbab9b1efbc14c",
+      "canonicalByteLength": 180277,
+      "segmentCount": 4576,
+      "firstStartSeconds": 345,
+      "lastStartSeconds": 12897,
+      "fetchedAt": "2026-11-30T00:55:22.714Z",
+      "selectedLanguage": "en",
+      "availableLanguages": [
+        "en"
+      ],
+      "captionKind": "unknown"
+    },
+    {
       "videoId": "SfI4MCrNJVI",
       "fileStem": "287-thou-shall-not-steal",
       "path": "txt/287-thou-shall-not-steal.txt",
