@@ -8,6 +8,23 @@
   },
   "transcripts": [
     {
+      "videoId": "zxIAkny1uQA",
+      "fileStem": "289-the-neas-sues-you-and-you-and-you",
+      "path": "txt/289-the-neas-sues-you-and-you-and-you.txt",
+      "source": "youtube-transcript-plus",
+      "contentSha256": "36e7ae76b3849f18b316415bb59389a1d5dc847427722d8e6e39f2f9760343a3",
+      "canonicalByteLength": 176786,
+      "segmentCount": 3957,
+      "firstStartSeconds": 0,
+      "lastStartSeconds": 13019,
+      "fetchedAt": "2026-12-06T07:37:30.543Z",
+      "selectedLanguage": "en",
+      "availableLanguages": [
+        "en"
+      ],
+      "captionKind": "unknown"
+    },
+    {
       "videoId": "zmdnQ9p3OSg",
       "fileStem": "288-celebrating-19-000-subs",
       "path": "txt/288-celebrating-19-000-subs.txt",

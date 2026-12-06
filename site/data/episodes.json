@@ -1,5 +1,19 @@
 [
   {
+    "number": 289,
+    "title": "The NEAS Sues You, and You, and You.",
+    "slug": "289-the-neas-sues-you-and-you-and-you",
+    "youtube_url": "https://www.youtube.com/watch?v=zxIAkny1uQA",
+    "video_id": "zxIAkny1uQA",
+    "question_page": "questions/289-the-neas-sues-you-and-you-and-you-questions.md",
+    "content_path": "questions/289-the-neas-sues-you-and-you-and-you/",
+    "status": "curated",
+    "is_numbered": true,
+    "is_special": false,
+    "question_count": 86,
+    "series": "numbered livestream"
+  },
+  {
     "number": 288,
     "title": "Celebrating 19,000 Subs!",
     "slug": "288-celebrating-19-000-subs",
