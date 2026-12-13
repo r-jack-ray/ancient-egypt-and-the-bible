@@ -3,8 +3,9 @@
   "generated_by": "scripts/build-search-index.mjs",
   "source_data": "site/data/questions.json",
   "source_aliases": "site/data/search-aliases.json",
-  "document_count": 15447,
+  "document_count": 15543,
   "episode_order": [
+    "questions/290-alexander-the-great-s-shoe-cupboard/",
     "questions/289-the-neas-sues-you-and-you-and-you/",
     "questions/288-celebrating-19-000-subs/",
     "questions/287-thou-shall-not-steal/",

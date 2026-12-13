@@ -21,16 +21,17 @@ Timestamp links on Q&A pages open the matching YouTube video at the question sta
 
 ## Current Archive Snapshot
 
-Inventory counts observed on 2026-12-06:
+Inventory counts observed on 2026-12-12:
 
 | Surface | Coverage |
 |---|---:|
-| Registered streams | 303: 289 numbered and 14 special or side-series streams |
-| Canonical TXT transcripts | 301: 287 numbered and all 14 non-numbered streams |
-| Curated Q&A pages | 301: 287 numbered and all 14 non-numbered streams |
+| Registered streams | 305: 290 numbered and 15 special or side-series streams |
+| Canonical TXT transcripts | 302: 288 numbered and 14 non-numbered streams |
+| Curated Q&A pages | 302: 288 numbered and 14 non-numbered streams |
 | Known-unavailable transcripts | 2 numbered streams |
+| Pending transcripts | 1 non-numbered stream |
 
-Latest numbered Q&A page: [Livestream 289: The NEAS Sues You, and You, and You.](./docs/questions/289-the-neas-sues-you-and-you-and-you-questions.md).
+Latest numbered Q&A page: [Livestream 290: Alexander the Great's Shoe Cupboard](./docs/questions/290-alexander-the-great-s-shoe-cupboard-questions.md).
 
 The two canonical `known-unavailable` records are:
 

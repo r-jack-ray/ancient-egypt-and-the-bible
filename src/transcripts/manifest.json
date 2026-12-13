@@ -8,6 +8,23 @@
   },
   "transcripts": [
     {
+      "videoId": "K6r3FFEp9rY",
+      "fileStem": "290-alexander-the-great-s-shoe-cupboard",
+      "path": "txt/290-alexander-the-great-s-shoe-cupboard.txt",
+      "source": "youtube-transcript-plus",
+      "contentSha256": "1e6ab1591111a61dc57ab98d5f0e03e09a37ad39a3189c36707857758e44c79b",
+      "canonicalByteLength": 215148,
+      "segmentCount": 4826,
+      "firstStartSeconds": 52,
+      "lastStartSeconds": 15243,
+      "fetchedAt": "2026-12-13T01:00:54.856Z",
+      "selectedLanguage": "en",
+      "availableLanguages": [
+        "en"
+      ],
+      "captionKind": "unknown"
+    },
+    {
       "videoId": "zxIAkny1uQA",
       "fileStem": "289-the-neas-sues-you-and-you-and-you",
       "path": "txt/289-the-neas-sues-you-and-you-and-you.txt",
