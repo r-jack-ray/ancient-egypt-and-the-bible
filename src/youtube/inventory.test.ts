@@ -59,6 +59,7 @@ test("inventory discovery uses injected fetch for channel lookup and paginated u
   assert.ok(existing);
   const newStreamId = "NEWSTREAM01";
   const ordinaryId = "ORDINARY001";
+  const upcomingId = "UPCOMING001";
   const requests: URL[] = [];
   const sleeps: number[] = [];
   const logs: string[] = [];
@@ -77,6 +78,7 @@ test("inventory discovery uses injected fetch for channel lookup and paginated u
       if (url.searchParams.get("pageToken") === null) {
         return jsonResponse({
           items: [
+            {contentDetails: {videoId: upcomingId}},
             {contentDetails: {videoId: newStreamId}},
             {contentDetails: {videoId: ordinaryId}},
           ],
@@ -115,6 +117,15 @@ test("inventory discovery uses injected fetch for channel lookup and paginated u
               status: {privacyStatus: "public", uploadStatus: "processed"},
             };
           }
+          if (videoId === upcomingId) {
+            return {
+              id: videoId,
+              snippet: {title: "Special Live Stream: Upcoming", liveBroadcastContent: "upcoming"},
+              contentDetails: {duration: "P0D"},
+              status: {privacyStatus: "public", uploadStatus: "uploaded"},
+              liveStreamingDetails: {scheduledStartTime: "2026-08-02T00:00:00Z"},
+            };
+          }
           return {
             id: videoId,
             snippet: {title: existing.linkText},
@@ -150,15 +161,22 @@ test("inventory discovery uses injected fetch for channel lookup and paginated u
     "videos",
   ]);
   assert.equal(requests[0]?.searchParams.get("forHandle"), "ancientegyptandthebible");
-  assert.equal(requests[3]?.searchParams.get("id"), `${newStreamId},${ordinaryId},${existing.videoId}`);
+  assert.equal(
+      requests[3]?.searchParams.get("id"),
+      `${upcomingId},${newStreamId},${ordinaryId},${existing.videoId}`,
+  );
   assert.deepEqual(sleeps, [250]);
   assert.deepEqual(candidate.additions.map((record) => record.videoId), [newStreamId]);
   assert.deepEqual(candidate.excludedOrdinaryUploadIds, [ordinaryId]);
+  assert.equal(
+      candidate.metadata.find((record) => record.videoId === upcomingId)?.liveBroadcastContent,
+      "upcoming",
+  );
   assert.equal(candidate.complete, true);
   assert.equal(candidate.source.channelId, channelId);
   assert.equal(candidate.source.uploadsPlaylistId, uploadsPlaylistId);
   assert.equal(candidate.metadata[0]?.fetchedAt, "2026-08-01T12:34:56.000Z");
-  assert.ok(logs.includes("Fetched uploads page 2; videos=3."));
+  assert.ok(logs.includes("Fetched uploads page 2; videos=4."));
 });
 
 test("inventory discovery reports a channel response with missing uploads fields", async (t) => {

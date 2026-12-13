@@ -14,20 +14,6 @@
     "series": "numbered livestream"
   },
   {
-    "number": null,
-    "title": "Special Live Stream: Fallen Star Q&A",
-    "slug": "special-live-stream-fallen-star-q-a",
-    "youtube_url": "https://www.youtube.com/watch?v=CZgxb-88R4E",
-    "video_id": "CZgxb-88R4E",
-    "question_page": null,
-    "content_path": null,
-    "status": "missing_question_page",
-    "is_numbered": false,
-    "is_special": true,
-    "question_count": 0,
-    "series": "special stream"
-  },
-  {
     "number": 289,
     "title": "The NEAS Sues You, and You, and You.",
     "slug": "289-the-neas-sues-you-and-you-and-you",

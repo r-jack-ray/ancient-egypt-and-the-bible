@@ -125,7 +125,7 @@ export async function fetchInventoryCandidate(options: {
   const metadataById = new Map(metadata.map((record) => [record.videoId, record]));
   const streamMetadata = metadata.filter(isLivestream);
   const additions = streamMetadata
-      .filter((record) => !baselineById.has(record.videoId))
+      .filter((record) => record.liveBroadcastContent !== "upcoming" && !baselineById.has(record.videoId))
       .map((record, index) => episodeFromVideoMetadata(record, baseline.episodes.length + index + 1));
   const omittedBaselineVideoIds = baseline.episodes
       .filter((record) => !metadataById.has(record.videoId))
