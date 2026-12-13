@@ -8,7 +8,7 @@ import { type EpisodeRecord, type FetchFailure, type TranscriptManifest, transcr
 import { fetchTranscriptBatch, formatTranscriptBatchHandoff, } from "./batch.js";
 import { type VideoMetadataRecord } from "./metadata.js";
 import { YoutubeRequestError } from "./rate-limit.js";
-import { TranscriptFetchError, type VideoTranscript } from "./transcripts.js";
+import { TranscriptFetchError, type VideoTranscript, validateRepositoryStore } from "./transcripts.js";
 
 test("batch writes every ready missing TXT with inter-transcript pacing and a deterministic handoff", async () => {
   const episodes = [
@@ -396,6 +396,65 @@ test("blocking evidence stops requests but still reports the remaining batch sta
       reason: "upcoming",
     }]);
     assert.equal(result.failureRecords[0]?.retryAfter, "120");
+  });
+});
+
+test("store validation defers transcripts until a stream is ready for acquisition", async () => {
+  const stream = episode("UPCOMING001", "upcoming-stream", 1);
+  const ready = readyMetadata(stream.videoId);
+  const upcoming: VideoMetadataRecord = {
+    ...ready,
+    durationSeconds: 0,
+    liveBroadcastContent: "upcoming",
+    uploadStatus: "uploaded",
+  };
+  await withFixture({episodes: [stream], metadata: [upcoming]}, async (root) => {
+    const writeMetadata = (videos: VideoMetadataRecord[]) =>
+      writeJson(join(root, "src/channel/video-metadata.json"), {
+        schemaVersion: 1,
+        source: {api: "youtube-data-api-v3"},
+        videos,
+      });
+    assert.deepEqual(await validateRepositoryStore(), {
+      episodeCount: 1,
+      storedCount: 0,
+      unavailableCount: 0,
+      deferredCount: 1,
+    });
+    const txtPath = join(root, "src/transcripts/txt/upcoming-stream.txt");
+    await writeFile(txtPath, "[0] 0:00\tUnregistered caption.\n");
+    await assert.rejects(validateRepositoryStore(), /Expected transcript is missing.*UPCOMING001/u);
+    await rm(txtPath);
+
+    const deferredMetadata: VideoMetadataRecord[] = [
+      {...ready, liveBroadcastContent: "live"},
+      {...ready, uploadStatus: "uploaded"},
+      {...ready, actualStartAt: "2026-08-01T01:00:00.000Z"},
+    ];
+    for (const metadata of deferredMetadata) {
+      await writeMetadata([metadata]);
+      assert.equal((await validateRepositoryStore()).deferredCount, 1);
+    }
+    for (const videos of [[], [{...ready, durationSeconds: 0}], [ready]]) {
+      await writeMetadata(videos);
+      await assert.rejects(validateRepositoryStore(), /Expected transcript is missing.*UPCOMING001/u);
+    }
+
+    const batch = await fetchTranscriptBatch({
+      requestDelayMs: 0,
+      fetcher: async ({videoId}) => transcript(videoId),
+    });
+    assert.equal(batch.fetched, 1);
+    assert.deepEqual(await validateRepositoryStore(), {
+      episodeCount: 1,
+      storedCount: 1,
+      unavailableCount: 0,
+      deferredCount: 0,
+    });
+
+    await writeMetadata([upcoming]);
+    await writeFile(txtPath, "[0] 0:00\tChanged caption.\n");
+    await assert.rejects(validateRepositoryStore(), /Transcript content drift: UPCOMING001/u);
   });
 });
 

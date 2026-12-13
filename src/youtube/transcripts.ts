@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { copyFile, readFile, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { copyFile, readFile, readdir, rm } from "node:fs/promises";
+import { basename, join } from "node:path";
 
 import type { FetchParams, TranscriptConfig, TranscriptResult, TranscriptSegment as PlusSegment, } from "youtube-transcript-plus";
 import { fetchTranscript as fetchTranscriptPlus } from "youtube-transcript-plus";
@@ -8,8 +8,10 @@ import { fetchTranscript as fetchTranscriptPlus } from "youtube-transcript-plus"
 import {
   type EpisodeRecord,
   formatTimestamp,
+  inventoryJournalPath,
   manifestPath,
   readEpisodesStore,
+  readFetchStatus,
   readManifest,
   type TranscriptManifest,
   type TranscriptManifestRecord,
@@ -19,6 +21,7 @@ import {
 import { assertVideoNotBlocked } from "../channel/blocked-videos.js";
 import { assertPathInside, atomicWriteJson, atomicWriteText, fileExists, } from "../pipeline/files.js";
 import { acquireWriterLease } from "../pipeline/lease.js";
+import { readVideoMetadataStore, resolveVideoReadiness } from "./metadata.js";
 import { createRateLimitedFetch, YoutubeRequestError } from "./rate-limit.js";
 
 const userAgent =
@@ -348,6 +351,77 @@ export async function findStoredTranscript(videoId: string): Promise<TranscriptM
   }
   const path = join("src/transcripts", record.path);
   return await fileExists(path) ? record : undefined;
+}
+
+export async function validateRepositoryStore(): Promise<{
+  episodeCount: number;
+  storedCount: number;
+  unavailableCount: number;
+  deferredCount: number;
+}> {
+  if (await fileExists(inventoryJournalPath)) {
+    throw new Error(
+      "Unfinished inventory transaction found. Run check:transcript-store with --repair-transaction.",
+    );
+  }
+  if (await fileExists(journalPath)) {
+    throw new Error(
+      "Unfinished transcript transaction found. Run check:transcript-store with --repair-transaction.",
+    );
+  }
+  const store = await readEpisodesStore();
+  const manifest = await readManifest();
+  await readFetchStatus();
+  const metadata = await readVideoMetadataStore();
+  const metadataById = new Map(metadata.videos.map((record) => [record.videoId, record]));
+  const manifestById = new Map(manifest.transcripts.map((record) => [record.videoId, record]));
+  const txtFiles = (await readdir(transcriptRoot)).filter((name) => name.endsWith(".txt"));
+  const txtStems = new Set(txtFiles.map((name) => basename(name, ".txt").toLowerCase()));
+  let deferredCount = 0;
+  for (const episode of store.episodes) {
+    const record = manifestById.get(episode.videoId);
+    if (record === undefined) {
+      if (episode.transcriptPolicy === "known-unavailable") {
+        continue;
+      }
+      if (
+        !txtStems.has(episode.fileStem.toLowerCase()) &&
+        resolveVideoReadiness(metadataById.get(episode.videoId)).state === "deferred"
+      ) {
+        deferredCount += 1;
+        continue;
+      }
+      throw new Error(`Expected transcript is missing from the manifest: ${episode.videoId}`);
+    }
+    if (record.fileStem !== episode.fileStem) {
+      throw new Error(`Missing or divergent manifest record: ${episode.videoId}`);
+    }
+    const path = join("src/transcripts", record.path);
+    assertPathInside(transcriptRoot, path);
+    const current = transcriptRecordFromText(episode, await readFile(path, "utf8"), record.source);
+    if (
+      current.contentSha256 !== record.contentSha256 ||
+      current.canonicalByteLength !== record.canonicalByteLength ||
+      current.segmentCount !== record.segmentCount
+    ) {
+      throw new Error(`Transcript content drift: ${episode.videoId}`);
+    }
+  }
+  if (manifest.transcripts.length !== manifestById.size) {
+    throw new Error("Duplicate video IDs in transcript manifest.");
+  }
+  const knownStems = new Set(store.episodes.map((record) => record.fileStem.toLowerCase()));
+  const orphanTxt = txtFiles
+    .filter((name) => !knownStems.has(basename(name, ".txt").toLowerCase()));
+  if (orphanTxt.length > 0) {
+    throw new Error(`Orphan TXT files: ${orphanTxt.join(", ")}`);
+  }
+  return {
+    episodeCount: store.episodes.length,
+    storedCount: manifest.transcripts.length,
+    unavailableCount: store.episodes.filter((record) => record.transcriptPolicy === "known-unavailable").length,
+    deferredCount,
+  };
 }
 
 export async function storeTranscript(
