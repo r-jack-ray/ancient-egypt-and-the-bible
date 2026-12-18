@@ -8,6 +8,23 @@
   },
   "transcripts": [
     {
+      "videoId": "CZgxb-88R4E",
+      "fileStem": "special-live-stream-fallen-star-q-a",
+      "path": "txt/special-live-stream-fallen-star-q-a.txt",
+      "source": "youtube-transcript-plus",
+      "contentSha256": "bb8152fd2cf2e5d0fd66921c371c2ba7102c9be158ab6f1244f46c4ba66307c7",
+      "canonicalByteLength": 127876,
+      "segmentCount": 2918,
+      "firstStartSeconds": 17,
+      "lastStartSeconds": 9362,
+      "fetchedAt": "2026-12-17T18:06:46.738Z",
+      "selectedLanguage": "en",
+      "availableLanguages": [
+        "en"
+      ],
+      "captionKind": "unknown"
+    },
+    {
       "videoId": "K6r3FFEp9rY",
       "fileStem": "290-alexander-the-great-s-shoe-cupboard",
       "path": "txt/290-alexander-the-great-s-shoe-cupboard.txt",

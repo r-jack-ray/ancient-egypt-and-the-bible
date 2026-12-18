@@ -21,17 +21,19 @@ Timestamp links on Q&A pages open the matching YouTube video at the question sta
 
 ## Current Archive Snapshot
 
-Inventory counts observed on 2026-12-12:
+Inventory counts observed on 2026-12-17:
 
 | Surface | Coverage |
 |---|---:|
 | Registered streams | 305: 290 numbered and 15 special or side-series streams |
-| Canonical TXT transcripts | 302: 288 numbered and 14 non-numbered streams |
-| Curated Q&A pages | 302: 288 numbered and 14 non-numbered streams |
+| Canonical TXT transcripts | 303: 288 numbered and 15 non-numbered streams |
+| Curated Q&A pages | 303: 288 numbered and 15 non-numbered streams |
 | Known-unavailable transcripts | 2 numbered streams |
-| Pending transcripts | 1 non-numbered stream |
+| Pending transcripts | 0 |
 
 Latest numbered Q&A page: [Livestream 290: Alexander the Great's Shoe Cupboard](./docs/questions/290-alexander-the-great-s-shoe-cupboard-questions.md).
+
+Latest special-stream Q&A page: [Fallen Star Q&A](./docs/questions/special-live-stream-fallen-star-q-a-questions.md).
 
 The two canonical `known-unavailable` records are:
 
