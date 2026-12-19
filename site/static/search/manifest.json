@@ -3,8 +3,9 @@
   "generated_by": "scripts/build-search-index.mjs",
   "source_data": "site/data/questions.json",
   "source_aliases": "site/data/search-aliases.json",
-  "document_count": 15601,
+  "document_count": 15720,
   "episode_order": [
+    "questions/291-tis-the-season-for-scores-of-krampus/",
     "questions/special-live-stream-fallen-star-q-a/",
     "questions/290-alexander-the-great-s-shoe-cupboard/",
     "questions/289-the-neas-sues-you-and-you-and-you/",

@@ -87,6 +87,26 @@ test("timestamp labels support minutes and hours and must match the link", () =>
   assert.match(mismatch.hardErrors.join("\n"), /does not match \?t=63/u);
 });
 
+test("Fallen Star links agree with the elapsed time displayed for the commas question", () => {
+  assert.equal(questionTimeLabelToSeconds("2:28:23"), 8_903);
+  const page = validFourColumnPage.replace("1:02", "2:28:23");
+  for (const href of [
+    "https://youtu.be/CZgxb-88R4E?t=8903",
+    "https://www.youtube.com/watch?v=CZgxb-88R4E&t=8903s",
+  ]) {
+    const parsed = parseQuestionTableText(page.replace("https://youtu.be/abcdefghijk?t=62", href), "example.md");
+    assert.deepEqual(parsed.hardErrors, []);
+    assert.deepEqual(parsed.rows[0]?.timestamp, {href, label: "2:28:23", startSeconds: 8_903});
+  }
+});
+
+test("a matching number in a URL cannot hide a wrong or ambiguous playback time", () => {
+  for (const query of ["?t=62m", "?t=62.9", "?t=62sfoo", "?t=1&t=62", "?t=62&t=1", "#?t=62", "?T=62"]) {
+    const page = validFourColumnPage.replace("?t=62", query);
+    assert.equal(analyzeQuestionTableText(page, "bad-link.md").classification, "malformed", query);
+  }
+});
+
 test("question-table CLI accepts repeatable kebab-case paths", () => {
   const options = parseArgs([
     "--path",

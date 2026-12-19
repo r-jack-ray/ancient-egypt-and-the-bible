@@ -8,6 +8,23 @@
   },
   "transcripts": [
     {
+      "videoId": "fiK61qtNze0",
+      "fileStem": "291-tis-the-season-for-scores-of-krampus",
+      "path": "txt/291-tis-the-season-for-scores-of-krampus.txt",
+      "source": "youtube-transcript-plus",
+      "contentSha256": "86970d6e87d89bc19c12890d2a54bdbdbf25f73060bd408f3a995081a957c74e",
+      "canonicalByteLength": 237279,
+      "segmentCount": 5308,
+      "firstStartSeconds": 47,
+      "lastStartSeconds": 16580,
+      "fetchedAt": "2026-12-19T17:54:48.467Z",
+      "selectedLanguage": "en",
+      "availableLanguages": [
+        "en"
+      ],
+      "captionKind": "unknown"
+    },
+    {
       "videoId": "CZgxb-88R4E",
       "fileStem": "special-live-stream-fallen-star-q-a",
       "path": "txt/special-live-stream-fallen-star-q-a.txt",

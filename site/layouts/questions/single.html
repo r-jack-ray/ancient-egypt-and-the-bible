@@ -59,8 +59,12 @@
 
   <ol id="episode-question-list" class="episode-question-list">
     {{ range $questions }}
+    {{ $watchURL := .video_url }}
+    {{ if $.Params.video_id }}
+      {{ $watchURL = printf "https://www.youtube.com/watch?v=%s&t=%ds" $.Params.video_id (int .start_seconds) }}
+    {{ end }}
     <li class="episode-question-card" data-filter-item data-filter-text="{{ .time_label }} {{ .question | plainify }} {{ .short_answer | plainify }} {{ with .expanded_answer }}{{ . | plainify }}{{ end }}">
-      <a class="episode-question-time" href="{{ .video_url }}" target="_blank" rel="noopener noreferrer">
+      <a class="episode-question-time" href="{{ $watchURL }}" target="_blank" rel="noopener noreferrer">
         <span>Watch<br><strong>{{ .time_label }}</strong></span>
       </a>
       <div class="episode-question-body">

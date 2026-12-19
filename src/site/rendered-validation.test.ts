@@ -14,6 +14,8 @@ interface FixtureOptions {
   episodesTitle?: string;
   homeBody?: string;
   homeJsonLd?: string;
+  fullVideoHref?: string;
+  watchHref?: string;
   questionsIndex?: boolean;
   sitemapRoutes?: readonly string[];
 }
@@ -72,6 +74,48 @@ test("validates the complete rendered-site contract and preserves summary output
     ]);
   } finally {
     await rm(publicDir, {recursive: true, force: true});
+  }
+});
+
+test("accepts short and full YouTube URLs for the displayed 2:28:23", async () => {
+  for (const options of [
+    {watchHref: "https://youtu.be/CZgxb-88R4E?t=8903"},
+    {
+      fullVideoHref: "https://www.youtube.com/watch?v=CZgxb-88R4E",
+      watchHref: "https://www.youtube.com/watch?t=8903&amp;v=CZgxb-88R4E",
+    },
+  ]) {
+    const publicDir = await createRenderedSiteFixture(options);
+    try {
+      await validateRenderedSite({publicDir, expectedBaseUrl: BASE_URL});
+    } finally {
+      await rm(publicDir, {recursive: true, force: true});
+    }
+  }
+});
+
+test("rejects rendered Watch links with an invalid or mismatched video ID or timestamp", async () => {
+  for (const watchHref of [
+    "https://www.youtube.com/watch?v=CZgxb-88R4E&amp;t=5303s",
+    "https://www.youtube.com/watch?v=CZgxb-88R4E&amp;t=8903s&amp;t=0",
+    "https://www.youtube.com/watch?v=abcdefghijk&amp;t=8903s",
+    "https://www.youtube.com/watch?v=CZgxb-88R4E",
+    "https://youtu.be/CZgxb-88R4E?t=5303",
+    "https://youtu.be/abcdefghijk?t=8903",
+    "https://youtu.be/CZgxb-88R4E?t=8903m",
+    "https://www.youtube.com/watch?v=CZgxb-88R4E&amp;v=abcdefghijk&amp;t=8903s",
+    "https://www.youtube.com/shorts?v=CZgxb-88R4E&amp;t=8903s",
+    "https://example.test/watch?v=CZgxb-88R4E&amp;t=8903s",
+  ]) {
+    const publicDir = await createRenderedSiteFixture({watchHref});
+    try {
+      await assert.rejects(
+          validateRenderedSite({publicDir, expectedBaseUrl: BASE_URL}),
+          /Watch link.*2:28:23.*expected YouTube video 'CZgxb-88R4E' at 8903 seconds/u,
+      );
+    } finally {
+      await rm(publicDir, {recursive: true, force: true});
+    }
   }
 });
 
@@ -205,7 +249,13 @@ async function createRenderedSiteFixture(options: FixtureOptions = {}): Promise<
         h1: "Example questions",
         canonical: `${BASE_URL}questions/example/`,
         description: "Example livestream questions.",
-        body: `<a href="${BASE_URL}">Home</a>`,
+        body: `<a href="${BASE_URL}">Home</a>
+          <div class="question-meta-bar"><a href="${options.fullVideoHref ?? "https://youtu.be/CZgxb-88R4E"}">Watch Full Video</a></div>
+          <ol><li class="episode-question-card">
+            <a class="episode-question-time" href="${options.watchHref ?? "https://www.youtube.com/watch?v=CZgxb-88R4E&amp;t=8903s"}">
+              <span>Watch<br><strong>2:28:23</strong></span>
+            </a>
+          </li></ol>`,
       }),
   );
   if (options.questionsIndex) {

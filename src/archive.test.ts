@@ -10,6 +10,7 @@ import {
   formatTimestamp,
   inventoryJournalPath,
   recoverInventoryTransaction,
+  timestampToSeconds,
   transcriptRecordFromText,
   validateEpisodes,
   validateTranscriptText,
@@ -29,9 +30,23 @@ test("canonical archive validation rejects blocklisted videos", () => {
   );
 });
 
-test("TXT formatter timestamp contract supports hours", () => {
-  assert.equal(formatTimestamp(8), "0:08");
-  assert.equal(formatTimestamp(3_723), "1:02:03");
+test("timestamps round trip across minute and hour boundaries and long livestreams", () => {
+  for (const [label, seconds] of [
+    ["0:00", 0], ["0:08", 8], ["0:59", 59], ["1:00", 60],
+    ["59:59", 3_599], ["1:00:00", 3_600], ["1:02:03", 3_723],
+    ["1:59:59", 7_199], ["2:00:00", 7_200], ["2:28:23", 8_903],
+    ["2:30:16", 9_016], ["24:00:01", 86_401],
+  ] as const) {
+    assert.equal(timestampToSeconds(label), seconds);
+    assert.equal(formatTimestamp(seconds), label);
+  }
+  assert.equal(formatTimestamp(8_903.999), "2:28:23");
+});
+
+test("invalid timestamp fields cannot carry into a different minute or hour", () => {
+  for (const label of ["1:60", "1:60:00", "2:28:60", "2:8:23", "2::23", "-1:00", "1:02:03:04"]) {
+    assert.throws(() => timestampToSeconds(label), /Invalid display timestamp/u, label);
+  }
 });
 
 test("TXT validation accepts legacy CRLF but hashes canonical LF", () => {

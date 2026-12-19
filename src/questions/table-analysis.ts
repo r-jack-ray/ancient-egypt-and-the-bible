@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 
+import { timestampToSeconds } from "../archive.js";
+
 export type QuestionTableClassification =
     | "ordinaryThreeColumn"
     | "ordinaryFourColumn"
@@ -159,19 +161,26 @@ export function isMarkdownDividerCell(cell: string): boolean {
   return /^:?-{3,}:?$/u.test(cell);
 }
 
-export function questionTimeLabelToSeconds(label: string): number {
-  const parts = label.split(":");
-  if (parts.length < 2 || parts.length > 3) {
-    throw new Error(`Timestamp label '${label}' is not M:SS or H:MM:SS.`);
+export { timestampToSeconds as questionTimeLabelToSeconds };
+
+function parseQuestionTimestamp(timeCell: string): QuestionTableTimestamp {
+  const match = /^<a\s+href="(https:\/\/(?:youtu\.be\/[\w-]+|www\.youtube\.com\/watch)\?[^"\s]+)"\s+target="_blank"\s+rel="noopener noreferrer">([^<]+)<\/a>$/iu.exec(timeCell);
+  if (!match?.[1] || !match[2]) {
+    throw new Error("has a malformed timestamp anchor.");
   }
-  if (parts.some((part) => !/^\d+$/u.test(part))) {
-    throw new Error(`Timestamp label '${label}' contains a non-numeric part.`);
+  const href = match[1].replaceAll("&amp;", "&");
+  const label = match[2];
+  const startSeconds = timestampToSeconds(label);
+  const url = new URL(href);
+  const times = url.searchParams.getAll("t");
+  const time = times[0];
+  if (url.hash || times.length !== 1 || !time || !/^\d+s?$/u.test(time)) {
+    throw new Error(`expected a single YouTube timestamp in seconds in '${href}'.`);
   }
-  const values = parts.map(Number);
-  if (values.length === 2) {
-    return requiredNumber(values[0]) * 60 + requiredNumber(values[1]);
+  if (Number(time.replace(/s$/u, "")) !== startSeconds) {
+    throw new Error(`timestamp label '${label}' does not match ?t=${time}.`);
   }
-  return requiredNumber(values[0]) * 3600 + requiredNumber(values[1]) * 60 + requiredNumber(values[2]);
+  return {href, label, startSeconds};
 }
 
 export function isOrdinaryQuestionHeader(cells: readonly string[]): boolean {
@@ -341,24 +350,11 @@ export function parseQuestionTableText(
       hardErrors.push(`${relativePath}:${index + 1} has an empty short-answer cell.`);
     }
 
-    const timestampMatch = /<a\s+href="(?<href>https:\/\/(?:youtu\.be\/[^"?]+|www\.youtube\.com\/watch\?[^"\n]+)[^"\n]*[?&]t=(?<seconds>\d+)[^"\n]*)"\s+target="_blank"\s+rel="noopener noreferrer">(?<label>[^<]+)<\/a>/iu.exec(timeCell);
     let timestamp: QuestionTableTimestamp | null = null;
-    if (timestampMatch?.groups === undefined) {
-      hardErrors.push(`${relativePath}:${index + 1} has a malformed timestamp anchor.`);
-    } else {
-      const href = requiredGroup(timestampMatch.groups, "href");
-      const label = requiredGroup(timestampMatch.groups, "label");
-      const seconds = Number(requiredGroup(timestampMatch.groups, "seconds"));
-      try {
-        timestamp = {href, label, startSeconds: seconds};
-        if (questionTimeLabelToSeconds(label) !== seconds) {
-          hardErrors.push(
-              `${relativePath}:${index + 1} timestamp label '${label}' does not match ?t=${seconds}.`,
-          );
-        }
-      } catch (error) {
-        hardErrors.push(`${relativePath}:${index + 1} ${errorMessage(error)}`);
-      }
+    try {
+      timestamp = parseQuestionTimestamp(timeCell);
+    } catch (error) {
+      hardErrors.push(`${relativePath}:${index + 1} ${errorMessage(error)}`);
     }
 
     if (expandedAnswerCell !== null) {
@@ -456,21 +452,6 @@ function requiredCell(cells: readonly string[], index: number): string {
     throw new Error(`Required table cell ${index + 1} is missing.`);
   }
   return cell;
-}
-
-function requiredNumber(value: number | undefined): number {
-  if (value === undefined) {
-    throw new Error("Required timestamp part is missing.");
-  }
-  return value;
-}
-
-function requiredGroup(groups: Record<string, string | undefined>, name: string): string {
-  const value = groups[name];
-  if (value === undefined) {
-    throw new Error(`Required regex group '${name}' is missing.`);
-  }
-  return value;
 }
 
 function errorMessage(error: unknown): string {

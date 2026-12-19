@@ -1,6 +1,10 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep, } from "node:path";
 
+import { DomUtils, parseDocument } from "htmlparser2";
+
+import { timestampToSeconds } from "../archive.js";
+
 export interface RenderedSiteValidationOptions {
   publicDir: string;
   expectedBaseUrl: string;
@@ -491,6 +495,65 @@ async function validateSitemap(
   };
 }
 
+function validateQuestionWatchLinks(file: RenderedHtmlFile): void {
+  const document = parseDocument(file.html);
+  const meta = DomUtils.getElementsByClassName("question-meta-bar", document)[0];
+  const fullVideo = meta && DomUtils.findOne((element) => element.name === "a", meta);
+  // Special pages without an archive video ID retain the individual source links.
+  if (!fullVideo) {
+    return;
+  }
+  const videoId = youtubeVideoId(URL.parse(fullVideo.attribs.href ?? ""));
+  if (videoId === undefined) {
+    throw new Error(`Expected a YouTube Watch Full Video link in ${file.relativePath}.`);
+  }
+  const cards = DomUtils.getElementsByClassName("episode-question-card", document);
+  for (const card of cards) {
+    const links = DomUtils.getElementsByClassName("episode-question-time", card);
+    const link = links[0];
+    const time = link && DomUtils.findOne((element) => element.name === "strong", link);
+    if (links.length !== 1 || link?.name !== "a" || !time) {
+      throw new Error(`Expected one labeled Watch link per question in ${file.relativePath}.`);
+    }
+    const label = DomUtils.textContent(time).trim();
+    const expectedSeconds = timestampToSeconds(label);
+    const href = link.attribs.href ?? "";
+    const watchUrl = URL.parse(href);
+    const times = watchUrl?.searchParams.getAll("t") ?? [];
+    const elapsed = times[0];
+    if (
+      youtubeVideoId(watchUrl) !== videoId ||
+      watchUrl?.hash ||
+      times.length !== 1 ||
+      elapsed === undefined ||
+      !/^\d+s?$/u.test(elapsed) ||
+      Number.parseInt(elapsed, 10) !== expectedSeconds
+    ) {
+      throw new Error(
+          `Watch link for ${label} in ${file.relativePath} is '${href}', ` +
+          `expected YouTube video '${videoId}' at ${expectedSeconds} seconds.`,
+      );
+    }
+  }
+}
+
+function youtubeVideoId(url: URL | null): string | undefined {
+  if (!url || url.username || url.password) {
+    return undefined;
+  }
+  if (url.origin === "https://youtu.be" && !url.searchParams.has("v")) {
+    return /^\/([\w-]{11})$/u.exec(url.pathname)?.[1];
+  }
+  if (url.origin === "https://www.youtube.com" && url.pathname === "/watch") {
+    const ids = url.searchParams.getAll("v");
+    const id = ids[0];
+    if (ids.length === 1 && id !== undefined && /^[\w-]{11}$/u.test(id)) {
+      return id;
+    }
+  }
+  return undefined;
+}
+
 async function validateRenderedSeo(
     publicDir: string,
     htmlFiles: readonly RenderedHtmlFile[],
@@ -517,6 +580,9 @@ async function validateRenderedSeo(
     }
     renderedPages += 1;
     htmlCache.set(file.fullPath, file.html);
+    if (file.relativePath.startsWith("questions/")) {
+      validateQuestionWatchLinks(file);
+    }
 
     const titleTags = Array.from(file.html.matchAll(/<title\b[^>]*>.*?<\/title>/gisu));
     const h1Tags = Array.from(file.html.matchAll(/<h1\b[^>]*>.*?<\/h1>/gisu));
