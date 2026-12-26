@@ -176,7 +176,7 @@ After completing the transcript inventory:
 3. Use the question start, not the answer start, for the timestamp.
 4. Add a direct short answer or answer direction only when the transcript clearly supports it. Apply the attribution rule while drafting the question and answer.
 5. Add a direct, transcript-grounded expanded answer that gives the main reasoning, caveats, examples, or limits supported by the answer span, without routine host attribution or source wrappers.
-6. Preserve uncertainty when the answer is incomplete or indirect.
+6. Preserve uncertainty when the answer is incomplete or indirect. Check that the short answer carries any qualification that changes its meaning even when read without the expansion.
 7. Write the output under `docs/questions/`.
 8. After all transcript-backed row content is drafted, run the Final Public-Wording Pass below before verifying the rows.
 
@@ -186,7 +186,7 @@ Before considering the page complete:
 
 - verify every row against its supporting transcript area
 - verify every timestamp points to the audience-question start
-- verify every answer summary against the relevant answer span
+- verify both answers against the relevant answer span, including the basis for the explanation and any personal limit
 - confirm that no candidate represents a missing real audience question
 - confirm that the full TXT transcript was inspected without gaps
 - confirm that no outside facts were added
@@ -300,8 +300,8 @@ The site, page, and video link already supply provenance. Readers know whose ans
 - Avoid passive reporting language: `is described as`, `is presented as`, `is viewed as`, `is considered`, `is interpreted as`, `it is argued that`, `is recommended`, and `is said to`. Do not remove `Falk says` only to hide the same reporting in passive voice. State the supported description, inference, or advice directly. When an actual quotation or allegation needs an owner, name that owner briefly. Ordinary factual passives such as `The temple was built...` are not reporting frames.
 - Preserve the claim's strength in its substance: keep `likely`, `may`, or an explicit limit when the transcript supports it. Do not add hedges to a confident answer. Give recommendations as advice, for example `Start with Kelley's Hebrew grammar, especially the third edition`; do not frame ordinary advice as `Dr Falk recommends...` or turn it into an unsupported universal ranking.
 - Retain a host reference only for a concrete personal fact (biography, experience, plans, self-description, or a personal knowledge limit), a quotation or allegation that requires an owner, or an actual comparison between speakers that would otherwise be ambiguous. A topic opinion or recommendation alone does not qualify. In mixed answers, confine attribution to the personal fact or necessary comparison and explain the subject directly. `He has not read the book` must remain personal.
-- **Use pronouns when his identity is clear.** If the question already identifies Dr Falk and there is no ambiguity, use `he`, `him`, or `his` for necessary personal references in both answer columns. Do not restate his name, including for biography or a personal knowledge limit. The same applies when the page or preceding sentence already makes the referent clear. A permitted personal reference does not require a repeated name; use the name only to resolve actual ambiguity. This does not permit routine `he says` or equivalent reporting where attribution should be removed entirely.
-- For each retained reference, identify the exact personal fact, quotation or allegation owner, or speaker distinction that would be lost without it. `It is his interpretation`, `it is his recommendation`, `claim ownership`, and `it sounds more cautious` fail this test. Use the minimum reference needed where the exception applies; it does not license host narration elsewhere in the row. These are internal editing decisions, not disclaimers to add to the page.
+- **Use pronouns for personal references when clear.** If the question, page or preceding sentence makes the speaker clear, use `he`, `him` or `his` even for biography or a knowledge limit. Use the name if a pronoun could point to someone else. Preserve clear ownership of direct quotations and allegations, including who accused whom of what. Never substitute routine `he says` for a redundant name.
+- Try removing the host from each clause. If the same point survives, state it directly. For a question about earlier coverage, keep the topic and timing. Keep the speaker only if it matters who covered it. If a reference is essential, keep it local to that clause. Never introduce the speaker elsewhere in the row for consistency.
 - Preserve names and pronouns referring to biblical or historical figures, authors, guests, or other actual subjects. Preserve evidence, reasoning, examples, and caveats. Rewrite naturally rather than using passive reporting (`is considered`, `is recommended`) or an abstract source proxy to conceal redundant attribution.
 
 Illustrative wording patterns (use only claims supported by the actual transcript):
@@ -315,7 +315,7 @@ Illustrative wording patterns (use only claims supported by the actual transcrip
 | A mechanical criticism label | `The criticism is that the claim lacks evidence.` | `The claim lacks evidence.` |
 | A mechanical advice label | `The recommendation is to get help with the alphabet.` | `Get help with the alphabet.` |
 | A narrated likelihood | `The conclusion here leans toward a later date.` | `A later date is more likely.` |
-| A narrated uncertainty | `The discussion leaves open whether the texts are directly related.` | `Whether the texts are directly related remains uncertain.` |
+| A gap in the evidence | `He explains that the surviving texts do not establish a link.` | `The surviving texts do not establish a link.` |
 | Passive reporting | `The passage is described as using a metaphor.` | `The passage uses a metaphor.` |
 | A passive recommendation | `Getting help with the alphabet is recommended.` | `Get help with the alphabet.` |
 | An ordinary Bible question | `He explains that the passage uses a metaphor. He adds that the surrounding verses explain it.` | `The passage uses a metaphor, which the surrounding verses explain.` |
@@ -331,25 +331,21 @@ Expanded answers:
 - preserve caveats, uncertainty, and limits in the answer span
 - do not merely repeat the short answer word-for-word unless no fuller answer is supported
 
-Use uncertainty when needed:
-
-```text
-The date remains uncertain.
-```
+Use "The date remains uncertain" only for uncertainty about the date itself. If the speaker would need to look it up, keep that limitation personal.
 
 ## Final Public-Wording Pass
 
 After the complete question inventory and transcript-grounded row content are drafted, and before final row verification, validation, navigation updates, and creation logging:
 
-1. Apply `$humanizer` in embedded mode. Run its draft, audit, and final loop internally, then write only the final prose to the page. Do not place Humanizer draft text, audit bullets, or a separate Humanizer summary in the Markdown, audit log, or handoff.
-2. Review every authored public prose field in the new page with Humanizer: questions, short answers, expanded answers, and any SEO description or other authored public prose. This defines the review scope, not a rewrite quota. Leave clean prose unchanged. Read each short and expanded answer together, then scan adjacent rows so repeated attribution and uniform sentence patterns are visible across the page.
+1. Before editing for style, check the content against the supporting captions. For each material qualification, identify who is unsure, which claim it limits and why. Preserve how the speaker knows something. If a visit or photograph supports an inference, keep that basis and distinguish it from the proposed cause. Keep disputed claims attributed and personal limits personal. Correct any mismatch now, including omissions. Check each answer on its own.
+2. Keep a copy of the verified text in memory, including new rows. Apply `$humanizer` in embedded mode to every in-scope question, both answers and any other authored public prose in scope, including SEO descriptions. Work from the saved cells. Identify a specific defect before touching a sentence. Apply local corrections, leaving everything else verbatim. Write only the final prose. Keep Humanizer drafts, comparisons and checklists private.
 3. Treat the transcript and this skill's evidence-preservation rules as higher priority than generic Humanizer defaults. Preserve every supported claim, proper noun, title, date, number, Bible reference, technical term, searchable question detail, qualification, caveat, uncertainty, interpretation, disagreement, opinion, humor, personal experience, and source limitation. Do not resolve unclear names or terms from outside knowledge, turn an interpretation into an objective fact, or add specificity absent from the transcript.
 4. Run an explicit over-attribution and mechanical-framing check, including for GPT-6 output. Apply the Question-Subject Attribution Rule to every question, short answer, and expanded answer, including later sentences. Scan `Falk`, `Dr. Falk`, `he`, `his`, generic speaker labels, reporting verbs, source wrappers, and lead-ins such as `the criticism is` in context. Inspect the diff for framing added to previously direct prose. Every unnecessary occurrence is an issue even if it occurs only once or passes the wording checker.
-5. Apply the concrete exception test to every retained host reference. Check both answer columns independently; an exception in one cell does not authorize attribution in the other. Read adjacent rows for repeated frames. Zero routine host attribution, passive reporting, or mechanical framing is required before completion; references that pass a concrete exception may remain.
+5. Apply Humanizer §34 to each cell. Compare every added host name and every name repeated across both answers with the saved text. Remove routine framing completely. Keep clear pronouns for personal facts. A name needs an actual ambiguity, a personal subject or ownership of a quotation or specific allegation. Scan adjacent rows for repeated framing.
 6. Preserve supported uncertainty and advice through natural subject wording. Awkwardness after deleting a name is a reason to rewrite the sentence, not permission to restore redundant attribution. Do not substitute passive reporting, an abstract source proxy, or labels such as `the criticism is`. Do not add public disclaimers to explain these editing decisions.
 7. Determine speaker context from the transcript before removing a name or pronoun. Preserve audience members, guests, quoted scholars, historical figures, and other people who could be confused with the main speaker. Do not replace one repetitive label with another.
 8. During this pass, leave stream-identifying headings, timestamp anchors and link targets, table columns, row order, Markdown structure, filenames, source identity, and audit-log text unchanged.
-9. Recheck every rewritten cell against its answer span and its pre-Humanizer wording. Confirm that the claim is still the same kind of claim and that the sentence has a natural subject and verb. Reject or revise wording that adds, removes, strengthens, weakens, generalizes, or reattributes a claim. The scoped wording check remains an additional validation gate, not a substitute for this evidence check.
+9. Compare each changed cell with the saved wording and the captions. Reject any new reporting frame, awkward construction or change of meaning. Undo edits with no specific wording benefit. Check especially for a lost reason, an allegation recast as fact or a caveat moved from the result to its cause. If a content error surfaces, fix it against the TXT, refresh that cell in memory and repeat the wording check there. Recheck the final text after any validation fixes.
 
 ## Table Rules
 
