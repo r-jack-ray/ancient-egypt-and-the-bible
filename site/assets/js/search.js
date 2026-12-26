@@ -1,9 +1,10 @@
 (function () {
   var root = document.querySelector("[data-question-search]");
   var template = document.getElementById("question-result-template");
+  var episodeTemplate = document.getElementById("episode-result-template");
   var core = window.QuestionSearchCore;
 
-  if (!root || !template || !core) {
+  if (!root || !template || !episodeTemplate || !core) {
     return;
   }
 
@@ -16,16 +17,15 @@
   var resultList = root.querySelector("[data-search-results]");
   var resultCount = root.querySelector("[data-result-count]");
   var emptyState = root.querySelector("[data-empty-state]");
-  var resultLimitStep = 100;
-  var resultLimit = resultLimitStep;
-  var currentRows = [];
+  var batchSize = 100;
+  var currentEntries = [];
   var currentHighlightModel = null;
+  var currentSearchUrl = "";
   var questionBySearchId = {};
   var questions = [];
   var miniSearch = null;
   var searchReady = false;
   var normalize = core.normalize;
-  var normalizeBibleReferenceQuery = core.normalizeBibleReferenceQuery;
   var searchAliasIndex = core.createSearchAliasIndex({});
   var controls = [input, episodeFilter, sortControl, clearButton, loadMoreButton].filter(Boolean);
 
@@ -136,19 +136,6 @@
     });
   }
 
-  function sortedDefaultRows(rows) {
-    return rows.slice().sort(core.compareByNewest);
-  }
-
-  function searchTextForRow(row) {
-    return [
-      row.episode_title,
-      row.question,
-      row.short_answer,
-      row.expanded_answer
-    ].join(" ");
-  }
-
   function scoreRow(row, matchModel) {
     if (!matchModel.tokens.length) {
       return 1;
@@ -159,10 +146,6 @@
     var answer = normalize(row.short_answer);
     var expandedAnswer = normalize(row.expanded_answer);
     var query = matchModel.query;
-
-    if (!core.matchesSearchText(searchTextForRow(row), matchModel)) {
-      return 0;
-    }
 
     var score = 10;
     if (question.indexOf(query) !== -1) {
@@ -247,9 +230,11 @@
         return;
       }
 
-      var score = scoreRow(row, matchModel);
-      if (score > 0) {
-        scored.push({ row: row, score: score });
+      var entry = core.createSearchEntry(row, matchModel);
+      if (entry) {
+        entry.score = scoreRow(row, matchModel);
+        entry.exactReference = core.hasExactReference(row, matchModel.reference);
+        scored.push(entry);
       }
     });
 
@@ -261,16 +246,11 @@
       return fallbackSearch(matchModel);
     }
 
-    return miniSearch.search(matchModel.query).reduce(function (scored, result) {
-      var row = questionBySearchId[result.id];
-      if (row && matchesFilters(row) && core.matchesSearchText(searchTextForRow(row), matchModel)) {
-        scored.push({
-          row: row,
-          score: result.score + exactBoost(row, matchModel)
-        });
-      }
-      return scored;
-    }, []);
+    var entries = core.searchIndex(miniSearch, questionBySearchId, matchModel, matchesFilters);
+    entries.forEach(function (entry) {
+      entry.score += exactBoost(entry.row, matchModel);
+    });
+    return entries;
   }
 
   function matchesFilters(row) {
@@ -321,17 +301,19 @@
     }
 
     return core.hasUnrepresentedHighlightMatch(row.expanded_answer, [
-      row.episode_title,
       row.question,
       row.short_answer
     ].join(" "), highlightModel);
   }
 
-  function render(rows, highlightModel) {
-    resultList.textContent = "";
+  function appendResultBatch() {
+    var start = resultList.childElementCount;
+    var batch = document.createDocumentFragment();
+    var highlightModel = currentHighlightModel;
 
-    rows.slice(0, resultLimit).forEach(function (row) {
-      var fragment = template.content.cloneNode(true);
+    currentEntries.slice(start, start + batchSize).forEach(function (entry) {
+      var row = entry.row;
+      var fragment = (entry.episodeOnly ? episodeTemplate : template).content.cloneNode(true);
       var item = fragment.querySelector("[data-result-item]");
       var episodeLink = fragment.querySelector("[data-episode-link]");
       var videoLink = fragment.querySelector("[data-video-link]");
@@ -339,13 +321,12 @@
       var answerNode = fragment.querySelector("[data-result-answer]");
       var expandedAnswerNode = fragment.querySelector("[data-result-expanded-answer]");
 
-      setText("[data-result-meta]", [
-        row.is_numbered ? "Livestream #" + row.episode_number : "Livestream",
-        "question " + row.row_index
-      ].join(" · "), fragment);
+      var label = row.is_numbered ? "Livestream #" + row.episode_number : "Livestream";
+      setText("[data-result-meta]", entry.episodeOnly ? label : label + " · question " + row.row_index, fragment);
 
       if (episodeLink) {
-        episodeLink.href = addCurrentSearchQuery(siteUrl(row.content_path));
+        var url = siteUrl(row.content_path);
+        episodeLink.href = entry.forwardQuery ? addCurrentSearchQuery(url) : url;
         appendHighlightedText(episodeLink, row.episode_title || "Question page", highlightModel);
       }
       if (videoLink) {
@@ -377,23 +358,31 @@
       }
 
       if (item) {
-        resultList.appendChild(item);
+        batch.appendChild(item);
       }
     });
 
+    var firstAdded = batch.firstElementChild;
+    resultList.appendChild(batch);
+    var shown = resultList.childElementCount;
+    var total = currentEntries.length;
     if (resultCount) {
-      var shown = Math.min(rows.length, resultLimit);
-      resultCount.textContent = shown.toLocaleString() + " of " + rows.length.toLocaleString() + " results";
-    }
-    if (loadMoreButton) {
-      loadMoreButton.hidden = rows.length <= resultLimit;
+      resultCount.textContent = shown.toLocaleString() + " of " + total.toLocaleString() + " results";
     }
     if (emptyState) {
-      emptyState.hidden = rows.length !== 0;
+      emptyState.hidden = total !== 0;
+    }
+    // Move focus off Show more before hiding it, even for the last batch.
+    if (start && firstAdded) {
+      firstAdded.querySelector("[data-episode-link]").focus({ preventScroll: true });
+      firstAdded.scrollIntoView({ block: "start", inline: "nearest" });
+    }
+    if (loadMoreButton) {
+      loadMoreButton.hidden = shown >= total;
     }
   }
 
-  function updateUrl() {
+  function searchUrl() {
     var params = new URLSearchParams();
     if (input && input.value.trim()) {
       params.set("q", input.value.trim());
@@ -405,8 +394,13 @@
       params.set("sort", sortControl.value);
     }
 
-    var nextUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "");
-    window.history.replaceState({}, "", nextUrl);
+    var query = params.toString();
+    return window.location.pathname + (query ? "?" + query : "");
+  }
+
+  function updateUrl() {
+    currentSearchUrl = searchUrl();
+    window.history.replaceState({}, "", currentSearchUrl);
   }
 
   function applySearch() {
@@ -414,39 +408,24 @@
       return;
     }
 
-    var query = normalizeBibleReferenceQuery(input ? input.value : "");
-    var matchModel = core.createSearchMatchModel(query, searchAliasIndex);
+    var matchModel = core.createSearchMatchModel(input ? input.value : "", searchAliasIndex);
     var highlightModel = matchModel.highlightModel;
     var scored = searchQuestions(matchModel);
     var sortMode = sortControl ? sortControl.value : "relevance";
 
-    var rows;
-    if (matchModel.tokens.length && sortMode === "relevance") {
-      rows = scored.sort(function (a, b) {
-        if (a.score !== b.score) {
-          return b.score - a.score;
-        }
-        return core.compareByNewest(a.row, b.row);
-      }).map(function (entry) {
-        return entry.row;
-      });
-    } else {
-      rows = sortedDefaultRows(scored.map(function (entry) {
-        return entry.row;
-      }));
-    }
+    var compare = sortMode === "oldest" ? core.compareByOldest :
+      sortMode === "time" ? core.compareByTime : core.compareByNewest;
+    scored.sort(function (a, b) {
+      if (matchModel.tokens.length && sortMode === "relevance") {
+        return core.compareByRelevance(a, b);
+      }
+      return compare(a.row, b.row) || core.compareByNewest(a.row, b.row);
+    });
 
-    if (sortMode === "newest") {
-      rows = rows.sort(core.compareByNewest);
-    } else if (sortMode === "oldest") {
-      rows = rows.sort(core.compareByOldest);
-    } else if (sortMode === "time") {
-      rows = rows.sort(core.compareByTime);
-    }
-
-    currentRows = rows;
+    currentEntries = matchModel.tokens.length ? core.groupSearchEntries(scored) : scored;
     currentHighlightModel = highlightModel;
-    render(rows, highlightModel);
+    resultList.textContent = "";
+    appendResultBatch();
     updateUrl();
   }
 
@@ -465,12 +444,11 @@
 
   [input, episodeFilter, sortControl].forEach(function (control) {
     if (control) {
-      control.addEventListener("input", function () {
-        resultLimit = resultLimitStep;
-        applySearch();
-      });
-      control.addEventListener("change", function () {
-        resultLimit = resultLimitStep;
+      // A text or number change on blur can detach the pressed link before click.
+      control.addEventListener(control === sortControl ? "change" : "input", function () {
+        if (searchUrl() === currentSearchUrl) {
+          return;
+        }
         applySearch();
       });
     }
@@ -487,7 +465,6 @@
       if (sortControl) {
         sortControl.value = "relevance";
       }
-      resultLimit = resultLimitStep;
       applySearch();
       if (input) {
         input.focus();
@@ -496,11 +473,7 @@
   }
 
   if (loadMoreButton) {
-    loadMoreButton.addEventListener("click", function () {
-      resultLimit += resultLimitStep;
-      render(currentRows, currentHighlightModel);
-      updateUrl();
-    });
+    loadMoreButton.addEventListener("click", appendResultBatch);
   }
 
   hydrateFromUrl();

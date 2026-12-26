@@ -35,13 +35,13 @@ const dangerousTerms = new Set([
 ]);
 
 const numberedBookPattern =
-    "sam|samuel|kgs|kings|chr|chron|chronicles|cor|corinthians|thess|thessalonians";
+    "sam|samuel|kgs|kings|chr|chron|chronicles|cor|corinthians|thess|thessalonians|john";
 const bibleReferenceBooks = [
   "genesis", "exodus", "leviticus", "numbers", "deuteronomy", "joshua",
   "judges", "ruth", "samuel", "kings", "chronicles", "ezra", "nehemiah",
   "esther", "proverbs", "ecclesiastes", "lamentations", "isaiah",
-  "jeremiah", "ezekiel", "hosea", "obadiah", "micah", "nahum", "haggai",
-  "zechariah", "malachi", "matthew", "mark", "luke", "romans",
+  "jeremiah", "ezekiel", "daniel", "hosea", "obadiah", "micah", "nahum", "haggai",
+  "zechariah", "malachi", "matthew", "mark", "luke", "john", "romans",
   "corinthians", "galatians", "ephesians", "philippians", "colossians",
   "thessalonians", "hebrews", "james", "jude", "revelation", "apocalypse",
   "chron", "exod", "deut", "josh", "judg", "esth", "prov", "eccl", "ezek",
@@ -296,16 +296,16 @@ function validateQueryTest(
   }
 }
 
-function normalizeSearchQuery(value: string): string {
+export function normalizeSearchQuery(value: string): string {
   let text = value.toLowerCase().trim();
   if (!text) {
     return "";
   }
+  text = text.replace(new RegExp(`\\b([1-3])(${numberedBookPattern})(?=\\d|\\b)`, "gu"), "$1 $2");
+  text = text.replace(new RegExp(`\\b(${bookPattern})(\\d+)`, "gu"), "$1 $2");
   text = text.replace(new RegExp(`\\b(first|1st|i)\\s+(${numberedBookPattern})\\b`, "gu"), "1 $2");
   text = text.replace(new RegExp(`\\b(second|2nd|ii)\\s+(${numberedBookPattern})\\b`, "gu"), "2 $2");
   text = text.replace(new RegExp(`\\b(third|3rd|iii)\\s+(${numberedBookPattern})\\b`, "gu"), "3 $2");
-  text = text.replace(new RegExp(`\\b([1-3])(${numberedBookPattern})(?=\\d|\\b)`, "gu"), "$1 $2");
-  text = text.replace(new RegExp(`\\b(${bookPattern})(\\d+)`, "gu"), "$1 $2");
   return text.replace(/\s+/gu, " ").trim();
 }
 

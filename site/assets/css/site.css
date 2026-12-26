@@ -631,11 +631,14 @@ th:first-child {
   font-size: 0.92rem;
 }
 
-.results-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+.search-more {
+  justify-self: center;
+}
+
+.search-more:focus,
+.search-result-title:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .compact-button {
@@ -794,7 +797,6 @@ th:first-child {
   .home-search,
   .search-controls,
   .index-toolbar,
-  .results-bar,
   .search-result-header {
     align-items: stretch;
     flex-direction: column;
@@ -828,5 +830,9 @@ th:first-child {
   .search-controls > button {
     flex: none;
     width: 100%;
+  }
+
+  .search-more {
+    justify-self: stretch;
   }
 }

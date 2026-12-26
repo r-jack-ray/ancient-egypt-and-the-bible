@@ -486,6 +486,15 @@
       "minResults": 1
     },
     {
+      "query": "First Samuel28",
+      "expectedMatches": [
+        {
+          "questionPage": "questions/143-something-overripe-in-the-state-of-the-answers-questions.md",
+          "timeLabel": "24:36"
+        }
+      ]
+    },
+    {
       "query": "i samuel 28",
       "minResults": 1
     },
@@ -500,6 +509,15 @@
     {
       "query": "chron 21",
       "minResults": 1
+    },
+    {
+      "query": "First Chronicles21",
+      "expectedMatches": [
+        {
+          "questionPage": "questions/285-joseph-time-traveller-questions.md",
+          "timeLabel": "3:20:50"
+        }
+      ]
     },
     {
       "query": "matt 16",

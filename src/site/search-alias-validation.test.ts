@@ -4,7 +4,28 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { validateHugoSearchAliases } from "./search-alias-validation.js";
+import { normalizeSearchQuery, validateHugoSearchAliases } from "./search-alias-validation.js";
+
+test("reference normalization agrees with the browser in one pass", () => {
+  const {normalizeBibleReferenceQuery} = require("../../site/assets/js/search-core.js");
+  for (const [query, expected] of [
+    ["First Samuel28", "1 samuel 28"],
+    ["First Chronicles21", "1 chronicles 21"],
+    ["1sam28", "1 sam 28"],
+    ["II Kings19:12", "2 kings 19:12"],
+    ["Third John1:2", "3 john 1:2"],
+    ["1John3:1", "1 john 3:1"],
+    ["John3:16", "john 3:16"],
+    ["Daniel7", "daniel 7"],
+    ["Ps82", "ps 82"],
+    ["the second question", "the second question"],
+  ] as const) {
+    const normalized = normalizeSearchQuery(query);
+    assert.equal(normalized, expected);
+    assert.equal(normalizeSearchQuery(normalized), normalized);
+    assert.equal(normalized, normalizeBibleReferenceQuery(query));
+  }
+});
 
 test("search alias validation checks token aliases, phrase aliases, and expected matches", async () => {
   const repoRoot = await searchFixture();

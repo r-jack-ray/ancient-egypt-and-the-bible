@@ -169,6 +169,7 @@
     }
 
     var countTarget = document.querySelector(input.getAttribute("data-filter-count") || "");
+    var reset = input.parentElement.querySelector("[data-filter-reset]");
     var items = Array.prototype.slice.call(target.querySelectorAll("[data-filter-item]"));
     var highlightSelector = input.getAttribute("data-filter-highlight-target");
     var filterRows = items.map(function (item) {
@@ -176,11 +177,10 @@
       var highlightRoot = highlightSelector ? item.querySelector(highlightSelector) : null;
       var expandedAnswer = item.querySelector("[data-expanded-answer]");
       var expandedAnswerText = expandedAnswer ? expandedAnswer.textContent || "" : "";
-      var visibleText = item.textContent || "";
-
-      if (expandedAnswerText) {
-        visibleText = visibleText.replace(expandedAnswerText, "");
-      }
+      // Watch timestamps are outside the question body and cannot explain a match.
+      var visibleText = highlightRoot ? Array.from(highlightRoot.children).map(function (child) {
+        return child === expandedAnswer ? "" : child.textContent;
+      }).join(" ") : "";
 
       return {
         item: item,
@@ -227,10 +227,23 @@
       if (countTarget) {
         countTarget.textContent = visible.toLocaleString() + " shown";
       }
+      if (reset) {
+        reset.hidden = !input.value.trim() || visible !== 0;
+      }
       refreshExpandedAnswerVisibility(target);
     }
 
     input.addEventListener("input", applyFilter);
+    if (reset) {
+      reset.addEventListener("click", function () {
+        input.value = "";
+        var url = new URL(window.location.href);
+        url.searchParams.delete(input.getAttribute("data-filter-param"));
+        window.history.replaceState(window.history.state, "", url);
+        applyFilter();
+        input.focus();
+      });
+    }
     applyFilter();
   });
 

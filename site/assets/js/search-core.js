@@ -9,8 +9,8 @@
     "genesis", "exodus", "leviticus", "numbers", "deuteronomy", "joshua",
     "judges", "ruth", "samuel", "kings", "chronicles", "ezra", "nehemiah",
     "esther", "proverbs", "ecclesiastes", "lamentations", "isaiah",
-    "jeremiah", "ezekiel", "hosea", "obadiah", "micah", "nahum", "haggai",
-    "zechariah", "malachi", "matthew", "mark", "luke", "romans",
+    "jeremiah", "ezekiel", "daniel", "hosea", "obadiah", "micah", "nahum", "haggai",
+    "zechariah", "malachi", "matthew", "mark", "luke", "john", "romans",
     "corinthians", "galatians", "ephesians", "philippians", "colossians",
     "thessalonians", "hebrews", "james", "jude", "revelation", "apocalypse",
     "chron", "exod", "deut", "josh", "judg", "esth", "prov", "eccl", "ezek",
@@ -22,7 +22,10 @@
   var bibleReferenceBookPattern = bibleReferenceBooks.slice().sort(function (a, b) {
     return b.length - a.length;
   }).join("|");
-  var numberedBibleBooks = "sam|samuel|kgs|kings|chr|chron|chronicles|cor|corinthians|thess|thessalonians";
+  var numberedBibleBooks = "sam|samuel|kgs|kings|chr|chron|chronicles|cor|corinthians|thess|thessalonians|john";
+  var numberedBook = new RegExp("^(?:" + numberedBibleBooks + ")$");
+  var singleVerse = new RegExp("^(?:([1-3]) )?(" + bibleReferenceBookPattern + ") (\\d+)\\s*:\\s*(\\d+)$");
+  var ordinals = ["", "1|first|1st|i", "2|second|2nd|ii", "3|third|3rd|iii"];
 
   function normalize(value) {
     return (value || "").toString().toLowerCase().trim();
@@ -46,13 +49,40 @@
       return "";
     }
 
+    text = text.replace(new RegExp("\\b([1-3])(" + numberedBibleBooks + ")(?=\\d|\\b)", "g"), "$1 $2");
+    text = text.replace(new RegExp("\\b(" + bibleReferenceBookPattern + ")(\\d+)", "g"), "$1 $2");
     text = text.replace(new RegExp("\\b(first|1st|i)\\s+(" + numberedBibleBooks + ")\\b", "g"), "1 $2");
     text = text.replace(new RegExp("\\b(second|2nd|ii)\\s+(" + numberedBibleBooks + ")\\b", "g"), "2 $2");
     text = text.replace(new RegExp("\\b(third|3rd|iii)\\s+(" + numberedBibleBooks + ")\\b", "g"), "3 $2");
-    text = text.replace(new RegExp("\\b([1-3])(" + numberedBibleBooks + ")(?=\\d|\\b)", "g"), "$1 $2");
-    text = text.replace(new RegExp("\\b(" + bibleReferenceBookPattern + ")(\\d+)", "g"), "$1 $2");
 
     return text.replace(/\s+/g, " ").trim();
+  }
+
+  function parseVerse(query, aliasIndex) {
+    var parts = singleVerse.exec(query);
+    if (!parts || (parts[1] && !numberedBook.test(parts[2]))) {
+      return null;
+    }
+
+    var number = parts[1];
+    var book = parts[2];
+    var books = getAliasAlternatives(book, aliasIndex).filter(function (name) {
+      return /^[a-z]+$/.test(name);
+    });
+    var prefix = "";
+    var writtenQuery = "";
+    if (number) {
+      prefix = "(?:" + ordinals[number] + ")\\s*";
+      writtenQuery = ["", "first", "second", "third"][number] + query.slice(1);
+    } else if (numberedBook.test(book)) {
+      // A Gospel reference must not match the end of "First John 3:1".
+      prefix = "(?<!\\b(?:" + ordinals.slice(1).join("|") + ")\\s+)";
+    }
+    return {
+      pattern: new RegExp("\\b" + prefix + "(?:" + books.join("|") + ")\\s*" +
+        parts[3] + "\\s*:\\s*" + parts[4] + "\\b", "i"),
+      writtenQuery: writtenQuery
+    };
   }
 
   function readSearchAliasConfig(value) {
@@ -371,6 +401,14 @@
     var matches = collectPhraseMatches(value, model.phraseCandidates || [])
       .concat(collectLiteralMatches(value, model.literalTokens || []));
 
+    if (model.reference) {
+      var pattern = new RegExp(model.reference.pattern, "gi");
+      var match;
+      while ((match = pattern.exec(value)) !== null) {
+        matches.push({ start: match.index, end: match.index + match[0].length });
+      }
+    }
+
     return mergeHighlightSpans(matches);
   }
 
@@ -400,16 +438,20 @@
   function createSearchMatchModel(query, aliasIndex, options) {
     var safeAliasIndex = aliasIndex || createSearchAliasIndex({});
     var normalizedQuery = normalizeBibleReferenceQuery(query);
+    var reference = parseVerse(normalizedQuery, safeAliasIndex);
+    var highlightModel = buildHighlightModel(normalizedQuery, safeAliasIndex, options);
+    highlightModel.reference = reference;
     var tokens = tokenizeSearchTerms(normalizedQuery);
     var normalizedQueryText = " " + tokens.join(" ") + " ";
 
     return {
       query: normalizedQuery,
+      reference: reference,
       tokens: tokens,
       units: tokens.map(function (token) {
         return createSearchMatchUnit(token, safeAliasIndex, normalizedQueryText);
       }),
-      highlightModel: buildHighlightModel(normalizedQuery, safeAliasIndex, options)
+      highlightModel: highlightModel
     };
   }
 
@@ -443,7 +485,7 @@
     var units = model.units || [];
     var textTokens;
 
-    if (!units.length) {
+    if (!units.length || (model.reference && model.reference.pattern.test(text))) {
       return true;
     }
 
@@ -453,6 +495,90 @@
         return alternativeMatchesText(textTokens, alternative);
       });
     });
+  }
+
+  function createSearchEntry(row, matchModel) {
+    if (!matchModel.tokens.length) {
+      return { row: row };
+    }
+
+    var content = [row.question, row.short_answer, row.expanded_answer].join(" ");
+    if (matchesSearchText(content, matchModel)) {
+      // Plain text already matches. Mirror Hugo's plainify for emphasis, and
+      // leave the episode unfiltered for markup we cannot safely reproduce.
+      var forwardQuery = true;
+      if (/[<>]/.test(content)) {
+        var plain = content.replace(/<\/?em>/gi, "");
+        forwardQuery = !/[<>]/.test(plain) && matchesSearchText(row.time_label + " " + plain, matchModel);
+      }
+      return { row: row, forwardQuery: forwardQuery };
+    }
+    if (matchesSearchText(row.episode_title, matchModel)) {
+      return { row: row, episodeOnly: true };
+    }
+    // Matches split across title and content need the question's own Watch link.
+    return matchesSearchText(row.episode_title + " " + content, matchModel) ? { row: row } : null;
+  }
+
+  function groupSearchEntries(entries) {
+    var episodes = new Set();
+    return entries.filter(function (entry) {
+      if (!entry.episodeOnly) {
+        return true;
+      }
+      var path = entry.row.content_path;
+      if (episodes.has(path)) {
+        return false;
+      }
+      episodes.add(path);
+      return true;
+    });
+  }
+
+  function hasExactReference(row, reference) {
+    return !!reference && [row.question, row.short_answer, row.expanded_answer, row.episode_title].some(function (field) {
+      return reference.pattern.test(field);
+    });
+  }
+
+  function searchIndex(index, rowsById, model, matchesFilters) {
+    var entries = [];
+    var writtenQuery = model.reference && model.reference.writtenQuery;
+    var seen = writtenQuery && new Set();
+
+    function collect(query, supplemental) {
+      index.search(query).forEach(function (result) {
+        var row = rowsById[result.id];
+        if (!row || !matchesFilters(row) || (seen && seen.has(row.search_id))) {
+          return;
+        }
+        var exact = hasExactReference(row, model.reference);
+        if (supplemental && !exact) {
+          return;
+        }
+        var entry = createSearchEntry(row, model);
+        if (entry) {
+          entry.score = result.score;
+          entry.exactReference = exact;
+          entries.push(entry);
+          if (seen) {
+            seen.add(row.search_id);
+          }
+        }
+      });
+    }
+
+    collect(model.query, false);
+    if (writtenQuery) {
+      // Keep the numeric score on overlap. Submit the second form verbatim.
+      collect(writtenQuery, true);
+    }
+    return entries;
+  }
+
+  function compareByRelevance(a, b) {
+    return Number(b.exactReference) - Number(a.exactReference) ||
+      b.score - a.score || compareByNewest(a.row, b.row);
   }
 
   function compareByNewest(a, b) {
@@ -509,6 +635,11 @@
     hasUnrepresentedHighlightMatch: hasUnrepresentedHighlightMatch,
     createSearchMatchModel: createSearchMatchModel,
     matchesSearchText: matchesSearchText,
+    createSearchEntry: createSearchEntry,
+    groupSearchEntries: groupSearchEntries,
+    searchIndex: searchIndex,
+    hasExactReference: hasExactReference,
+    compareByRelevance: compareByRelevance,
     compareByNewest: compareByNewest,
     compareByOldest: compareByOldest,
     compareByTime: compareByTime,

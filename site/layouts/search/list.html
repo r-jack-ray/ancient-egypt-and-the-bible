@@ -21,13 +21,18 @@
     </div>
     <button type="button" class="secondary-button" data-clear-search>Clear</button>
   </div>
-  <div class="results-bar">
-    <div class="results-summary" data-result-count></div>
-    <button type="button" class="secondary-button compact-button" data-load-more hidden>Show more</button>
-  </div>
-  <ol class="search-results" data-search-results></ol>
+  <div class="results-summary" role="status" data-result-count></div>
+  <ol id="search-results" class="search-results" data-search-results></ol>
+  <button type="button" class="secondary-button search-more" data-load-more aria-controls="search-results" hidden>Show more</button>
   <div class="empty-state" data-empty-state hidden>No matching questions found.</div>
 </section>
+
+<template id="episode-result-template">
+  <li class="search-result" data-result-item>
+    <div class="search-result-meta" data-result-meta></div>
+    <a class="search-result-title" data-episode-link href=""></a>
+  </li>
+</template>
 
 <template id="question-result-template">
   <li class="search-result" data-result-item>
